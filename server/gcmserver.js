@@ -1,12 +1,9 @@
-const {GCMBase,GCMMediaInfoBase} = require("../v2/gcm/gcmbase.js");
-const {Util} = require("../v2/util.js")
-const {GoogleDrive} = require("../v2/google/drive/googledrive.js")
+import { GCMBase, GCMMediaInfoBase, GCMNotificationBase, Util, GoogleDrive } from "./sharedglobals.js";
 import {EventBus} from "../v2/eventbus.js"
 import { Devices } from "../v2/device/device.js";
 import { DevicesServer } from "./serverdevices.js";
-import { GCMNotificationBase } from "../v2/gcm/gcmbase.js";
 GCMBase.getGCMFromType = type => eval(`new ${type}()`);
-const {clipboard,shell} = require('electron')
+import { clipboard, shell } from 'electron';
 class RequestSendPush{
     constructor(push){
         this.push = push;
@@ -73,7 +70,11 @@ class GCMPush extends GCMServer{
         if(!this.push) return;
         
         if(push.clipboard){
-            clipboard.writeText(push.clipboard);
+            try{
+                await clipboard.writeText(push.clipboard);
+            }catch(error){
+                console.log("Couldn't set clipboard",error);
+            }
             console.log("Setting clipboard", push.clipboard);
         } 
         // if(push.url){

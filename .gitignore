@@ -29,3 +29,4 @@ dist/squirrel-windows/com.joaomgcd.join-**full.nupkg
 dist/squirrel-windows/RELEASES
 **.nupkg
 *.bak
+out/Join Desktop-darwin-arm64

@@ -1,5 +1,5 @@
 
-const child_process = require('child_process');
+import child_process from 'node:child_process';
 
 export class CommandLine{
     /**

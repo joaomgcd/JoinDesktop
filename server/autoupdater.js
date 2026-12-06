@@ -1,7 +1,7 @@
 import { EventBus } from '../v2/eventbus.js';
 import { UtilServer } from './serverutil.js';
-
-const os = require('os');
+import os from 'node:os';
+import fs from 'node:fs';
 class UpdateAvailable{
     constructor(args = {version,downloadLink}){
         Object.assign(this,args);
@@ -43,7 +43,6 @@ export class AutoUpdater{
         if(!available) return;
         
         try{
-            const fs = require('fs');
             fs.unlinkSync(await UtilServer.getUserDataFilePath(this.updateFileName));
         }catch(error){
             console.log("Error deleting last update file",error);
@@ -54,7 +53,6 @@ export class AutoUpdater{
         return (async () => {
             
             try{
-                const fetch = require('node-fetch');
                 const appInfo = await this.appInfo;
                 let appVersion = appInfo.version;
                 //appVersion = "0.0.1";

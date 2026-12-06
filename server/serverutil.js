@@ -1,14 +1,12 @@
-import { Util } from '../v2/util.js';
-import { url } from 'inspector';
+import { Util } from './sharedglobals.js';
+import { app, nativeImage, shell } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import network from 'network';
 
-const electron = require('electron');
-const { nativeImage} = electron;
-const fs = require('fs');
-const path = require('path');
-
-const fetch = require('node-fetch');
 const promiseLocalIp = new Promise((resolve,reject)=>{
-    const network = require('network');
     console.log("Checking local ip...");
     network.get_private_ip((error,ip)=>{
         console.log("Got IP",error,ip);
@@ -30,7 +28,7 @@ export class UtilServer{
 
         const dataUrl = Util.isBase64ImageUrl(imageString) ? imageString : await UtilServer.getImageAsBase64(imageString,authToken);
         const image = nativeImage.createFromDataURL(dataUrl);
-        const userDataPath = (electron.app || electron.remote.app).getPath('userData');
+        const userDataPath = app.getPath('userData');
         const dir = path.join(userDataPath, `/tempimages/`);
         if (!fs.existsSync(dir)){
             console.log("Creating temp images dir",dir);
@@ -63,36 +61,34 @@ export class UtilServer{
         return Util.getBase64ImageUrl(base64Image);
     }
     static async getServerFilePath(relativePath){
-        const result =  path.join(__dirname, relativePath);
+        const result =  path.join(import.meta.dirname, relativePath);
         // console.log("Getting file path", result)
         return result;
     }
     static async getUserDataFilePath(relativePath){        
-        const userDataPath = (electron.app || electron.remote.app).getPath('userData');
+        const userDataPath = app.getPath('userData');
         const result =  path.join(userDataPath, relativePath);
         return result;
     }
         
     static async downloadFile(url,relativeLocalPath){
-        const util = require('util')
-        const fs = require('fs')
-        const streamPipeline = util.promisify(require('stream').pipeline)
-
         const response = await fetch(url)
         if (!response.ok) throw new Error(`unexpected response ${response.statusText}`)
 
         const dest = await UtilServer.getUserDataFilePath(relativeLocalPath);
         const file = fs.createWriteStream(dest);
-        await streamPipeline(response.body, file)
+        await pipeline(Readable.fromWeb(response.body), file)
         return file;
     }
         
     static async urlExists(url){
-        const urlExist = require("url-exist");
-        return await urlExist(url);
+        try{
+            return (await fetch(url,{method:"HEAD"})).ok;
+        }catch{
+            return false;
+        }
     }
     static openUrlOrFile(urlOrFile,needsFilePrefix){        
-        const { shell } = require('electron')
         if(urlOrFile.path){
             urlOrFile = urlOrFile.path;
         }

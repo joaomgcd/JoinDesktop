@@ -9,7 +9,7 @@ export class AppContext{
 }
 const localStorageCache = {};
 const getServerStore = () => {
-    const Store = require(AppContext.context.serverStorePath);
+    const Store = AppContext.context.serverStoreClass;
     return new Store({
         configName: 'localStorage',
         defaults: {}
@@ -86,6 +86,6 @@ var _context = {
     "isThisDevice":device => _context.getMyDeviceId() == device.deviceId,
     "getMyDeviceId":() => _context.localStorage.get("myDeviceId"),
     "setMyDeviceId":deviceId => _context.localStorage.set("myDeviceId",deviceId),
-    "serverStorePath":"",
+    "serverStoreClass":null,
     "allowUnsecureContent":false
 };
