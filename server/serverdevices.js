@@ -1,6 +1,6 @@
 import { Devices } from '../v2/device/device.js';
 
-const Store = require('./store.js');
+import Store from './store.js';
 const devicesStore = new Store({
     configName: 'devices',
     defaults: []

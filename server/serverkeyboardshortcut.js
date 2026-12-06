@@ -1,8 +1,8 @@
 import { KeyboardShortcut } from '../v2/keyboard/keyboardshortcut.js';
 import { EventBus } from '../v2/eventbus.js';
 
-const { globalShortcut } = require('electron')
-const Store = require('./store.js');
+import { globalShortcut } from 'electron';
+import Store from './store.js';
 const store = new Store({
     configName: 'shortcuts',
     defaults: []

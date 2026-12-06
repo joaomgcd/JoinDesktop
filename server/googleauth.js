@@ -1,6 +1,8 @@
-//const fetch = require('node-fetch');
-const fetch = require('electron-fetch').default;
-const Store = require('./store.js');
+import { net } from 'electron';
+import Store from './store.js';
+
+// Requests go through Chromium's network stack, as they did with electron-fetch.
+const fetch = (url, options) => net.fetch(url, options);
 const authStore = new Store({
     configName: 'auth',
     defaults: null
@@ -22,7 +24,7 @@ class AuthData{
         return expired;
     }
 }
-class GoogleAuth{
+export class GoogleAuth{
     /**
      * 
      * @param {String} accessCode 
@@ -85,4 +87,3 @@ class GoogleAuth{
         authStore.setData(value);
     }
 }
-exports.GoogleAuth = GoogleAuth;

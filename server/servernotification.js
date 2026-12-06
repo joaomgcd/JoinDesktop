@@ -1,9 +1,12 @@
-import { Util } from '../v2/util.js';
+import { Util, GCMNotificationBase } from './sharedglobals.js';
 import { UtilServer } from './serverutil.js';
 import { EventBus } from '../v2/eventbus.js';
-const path = require('path')
-const { nativeImage , Notification, BrowserWindow, screen  } = require('electron')
-const notifier = require('node-notifier');
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { BrowserWindow, screen } from 'electron';
+import Store from './store.js';
+import { showNativeNotification, NATIVE_RESULT_TIMEOUT, NATIVE_RESULT_DISMISSED } from './nativenotification.js';
+import { PRELOAD_PATH, INDEX_HTML_PATH } from './paths.js';
 const stringHash = str => {
     var hash = 0, i, chr;
     for (i = 0; i < str.length; i++) {
@@ -13,7 +16,6 @@ const stringHash = str => {
     }
     return hash;
   }
-  const Store = require('./store.js');
   const storeNotifications = new Store({
       configName: 'notifications',
       defaults: []
@@ -59,8 +61,7 @@ class WindowNotifications extends Array{
             transparent: true,
             webPreferences: {
                 contextIsolation: true,
-                enableRemoteModule: false,
-                preload: path.join(__dirname, '../preload.js'),
+                preload: PRELOAD_PATH,
                 allowRunningInsecureContent: true
             }
         }
@@ -69,7 +70,7 @@ class WindowNotifications extends Array{
         const request = EventBus.waitFor(RequestNotificationInfo,3000);
         this.window = new BrowserWindow(args)
         // this.window.showInactive();
-        this.window.loadFile('index.html',{ query: { notificationpopup: true }});
+        this.window.loadFile(INDEX_HTML_PATH,{ query: { notificationpopup: true }});
         if(debugging){
             this.window.webContents.toggleDevTools();
         }
@@ -177,7 +178,6 @@ class WindowNotifications extends Array{
             // console.log("No notification with id",notification.id,this)
             return;
         }
-        const {GCMNotificationBase} = require("../v2/gcm/gcmbase.js");
         if(GCMNotificationBase.notificationDismissAction.action == notificationButton.action){
             this.splice(index,1);
             // await this.sendToPageEventBus(new RequestDimissNotification(notification.id))
@@ -273,7 +273,6 @@ class WindowNotification{
     constructor(options){
         this.options = options;
         if(!this.options.id){
-            const crypto = require("crypto");
             this.options.id = crypto.randomBytes(16).toString("hex");
         }
         this.timeCreated = options.timeCreated || new Date().getTime();
@@ -433,7 +432,7 @@ export class ServerNotification{
         return new Promise((resolve,reject)=>{
             const callback = (err, action, metadata,originalAction) => { 
                 try{
-                    if(action == "timeout" || action == "dismissed") {
+                    if(action == NATIVE_RESULT_TIMEOUT || action == NATIVE_RESULT_DISMISSED) {
                         console.log("Ignoring Notification action",action,metadata);  
                         reject(action);
                         return;
@@ -487,12 +486,9 @@ export class ServerNotification{
                 const notificationWindow = new WindowNotification(this);
                 notificationWindow.notify(callback)
             }else{
-                this.timeout = this.timeout / 1000;
-                console.log("Timing out after", this.timeout)
-                notifier.notify(this,callback);
+                console.log("Timing out after", this.timeout / 1000)
+                showNativeNotification({title:this.title,body:this.message,icon:this.icon,actions:this.actions,timeoutMs:this.timeout},callback);
             }
-            // const Growl = require('node-notifier/notifiers/growl');
-            // new Growl().notify(this,callback);
             // resolve();
         })
     }
